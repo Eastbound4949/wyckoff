@@ -126,7 +126,7 @@ RR Ratio     : {os.getenv('RR_RATIO','2.0')}
 Touch Buffer : {os.getenv('TOUCH_BUFFER','0.002')} (0.2%)
 SL ATR Mult  : {os.getenv('SL_ATR_MULT','1.0')}
 EMA Period   : {os.getenv('EMA_PERIOD','10')}
-Risk %       : {os.getenv('RISK_PCT','0.02')}
+Risk %       : {float(os.getenv('RISK_PCT','0.02')) * 100:.1f}%
 Session      : RTH 9:30-15:30 ET
 Lunch skip   : 12:00-14:00 ET
 """)

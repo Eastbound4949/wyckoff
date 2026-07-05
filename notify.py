@@ -23,14 +23,17 @@ def _send(text: str):
 
 
 def bot_started(equity: float):
-    risk = os.getenv("RISK_PCT", "?")
+    try:
+        risk = f"{float(os.getenv('RISK_PCT', '0.02')) * 100:.1f}"
+    except ValueError:
+        risk = "?"
     _send(
         f"*[Wyckoff Intra-Day STARTED]*\n"
         f"Paper bot live on Railway\n"
         f"Capital: `${equity:,.2f}`  Risk: `{risk}%`\n"
         f"Session: `RTH 9:30-15:30 ET, skip 12-14 lunch`\n"
         f"Signal: Prev-day H/L reversal + EMA10 bias\n"
-        f"Backtest: Sharpe 5.32 | CAGR 48% | DD -8% | 6.3yr"
+        f"Backtest: Sharpe 2.63 | CAGR 48% | DD -8% | 6.3yr"
     )
 
 

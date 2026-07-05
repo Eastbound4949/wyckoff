@@ -76,7 +76,7 @@ def main():
     log.info("  Wyckoff Intra-Day Paper Bot — Worker Starting")
     log.info("  Symbol   : %s", os.getenv("SYMBOL", "SPY"))
     log.info("  Session  : RTH 9:30-15:30 ET (skip 12-14 lunch)")
-    log.info("  Risk     : %s%%  RR: %s", os.getenv("RISK_PCT", "2.0"), os.getenv("RR_RATIO", "2.0"))
+    log.info("  Risk     : %.1f%%  RR: %s", float(os.getenv("RISK_PCT", "0.02")) * 100, os.getenv("RR_RATIO", "2.0"))
     log.info("  Interval : %ds", CHECK_INTERVAL)
     log.info("=" * 52)
 
