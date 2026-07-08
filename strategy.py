@@ -8,7 +8,7 @@ from datetime import date, datetime
 
 import pandas as pd
 import pytz
-import yfinance as yf
+import yahoo_chart
 
 log = logging.getLogger("strategy")
 
@@ -38,7 +38,7 @@ def _flatten(df: pd.DataFrame) -> pd.DataFrame:
 
 def fetch_daily() -> pd.DataFrame | None:
     try:
-        df = yf.download(SYMBOL, period="60d", interval="1d", progress=False, auto_adjust=True)
+        df = yahoo_chart.fetch(SYMBOL, "1d", 90)
         df = _flatten(df).dropna(subset=["close"])
         df = df.iloc[:-1]   # drop today (incomplete)
         if len(df) < EMA_PERIOD + 2:
@@ -54,7 +54,7 @@ def fetch_daily() -> pd.DataFrame | None:
 def fetch_1h() -> pd.DataFrame | None:
     """Today's completed 1H bars in ET."""
     try:
-        df = yf.download(SYMBOL, period="5d", interval="1h", progress=False, auto_adjust=True)
+        df = yahoo_chart.fetch(SYMBOL, "1h", 7)
         df = _flatten(df).dropna(subset=["close"])
         if df.index.tz is None:
             df.index = df.index.tz_localize("UTC")
@@ -69,7 +69,7 @@ def fetch_1h() -> pd.DataFrame | None:
 def fetch_5min() -> pd.DataFrame | None:
     """Recent 5-min bars for SL/TP monitoring."""
     try:
-        df = yf.download(SYMBOL, period="2d", interval="5m", progress=False, auto_adjust=True)
+        df = yahoo_chart.fetch(SYMBOL, "5m", 4)
         df = _flatten(df).dropna(subset=["close"])
         if df.index.tz is None:
             df.index = df.index.tz_localize("UTC")
@@ -83,7 +83,7 @@ def fetch_5min() -> pd.DataFrame | None:
 
 def get_latest_price() -> float | None:
     try:
-        df = yf.download(SYMBOL, period="1d", interval="1m", progress=False, auto_adjust=True)
+        df = yahoo_chart.fetch(SYMBOL, "1m", 2)
         df = _flatten(df)
         return float(df["close"].iloc[-1])
     except Exception:

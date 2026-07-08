@@ -119,11 +119,10 @@ def migrate_open_trade_scale():
     if trade is None or trade["entry"] >= 2000:
         return
     try:
-        import yfinance as yf
-        spy  = yf.download("SPY", period="5d", interval="1d", progress=False, auto_adjust=True)
-        gspc = yf.download(symbol, period="5d", interval="1d", progress=False, auto_adjust=True)
-        ratio = float(gspc["Close"].iloc[-1].iloc[0] if hasattr(gspc["Close"].iloc[-1], "iloc") else gspc["Close"].iloc[-1]) / \
-                float(spy["Close"].iloc[-1].iloc[0] if hasattr(spy["Close"].iloc[-1], "iloc") else spy["Close"].iloc[-1])
+        import yahoo_chart
+        spy  = yahoo_chart.fetch("SPY", "1d", 7)
+        gspc = yahoo_chart.fetch(symbol, "1d", 7)
+        ratio = float(gspc["Close"].iloc[-1]) / float(spy["Close"].iloc[-1])
     except Exception as e:
         log.error("Instrument migration: ratio fetch failed (%s) — leaving trade untouched", e)
         return
