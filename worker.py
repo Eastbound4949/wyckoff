@@ -81,6 +81,7 @@ def main():
     log.info("=" * 52)
 
     trader.init_db()
+    trader.migrate_open_trade_scale()
     notify.bot_started(trader.get_equity())
 
     def _shutdown(signum, frame):

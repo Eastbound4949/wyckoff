@@ -102,6 +102,46 @@ def get_open_trade() -> dict | None:
         return dict(row) if row else None
 
 
+def migrate_open_trade_scale():
+    """One-time instrument migration (2026-07-08): SYMBOL switched SPY -> ^GSPC
+    (S&P 500 index, ~10x SPY price scale) because the user cannot trade SPY
+    (UK PRIIPs) and the tradeable venue is the SP500 index CFD.
+
+    Any trade opened under SPY has entry/sl/tp in SPY units; against ^GSPC bars
+    it would instantly fake-fill. Rescale price fields by the live GSPC/SPY
+    ratio. R-math is invariant (risk_amount untouched; pnl = risk * R). Runs on
+    every startup but is a no-op unless an open trade has entry < 2000 while
+    SYMBOL is an index (^GSPC price ~7500, SPY ~750)."""
+    symbol = os.getenv("SYMBOL", "SPY")
+    if not symbol.startswith("^"):
+        return
+    trade = get_open_trade()
+    if trade is None or trade["entry"] >= 2000:
+        return
+    try:
+        import yfinance as yf
+        spy  = yf.download("SPY", period="5d", interval="1d", progress=False, auto_adjust=True)
+        gspc = yf.download(symbol, period="5d", interval="1d", progress=False, auto_adjust=True)
+        ratio = float(gspc["Close"].iloc[-1].iloc[0] if hasattr(gspc["Close"].iloc[-1], "iloc") else gspc["Close"].iloc[-1]) / \
+                float(spy["Close"].iloc[-1].iloc[0] if hasattr(spy["Close"].iloc[-1], "iloc") else spy["Close"].iloc[-1])
+    except Exception as e:
+        log.error("Instrument migration: ratio fetch failed (%s) — leaving trade untouched", e)
+        return
+    if not (8.0 < ratio < 12.0):
+        log.error("Instrument migration: implausible GSPC/SPY ratio %.4f — aborting", ratio)
+        return
+    with _db() as con:
+        con.execute(
+            "UPDATE trades SET entry = entry*?, sl = sl*?, tp = tp*?, "
+            "signal_meta = COALESCE(signal_meta,'') || ? WHERE id = ?",
+            (ratio, ratio, ratio,
+             json.dumps({"migrated": f"SPY->{symbol} x{ratio:.4f} 2026-07-08"}),
+             trade["id"]))
+    log.warning("Instrument migration: open trade #%d rescaled SPY->%s x%.4f "
+                "(entry %.2f -> %.2f)", trade["id"], symbol, ratio,
+                trade["entry"], trade["entry"] * ratio)
+
+
 def open_trade(sig: dict) -> PaperTrade:
     equity      = get_equity()
     risk_amount = equity * RISK_PCT
